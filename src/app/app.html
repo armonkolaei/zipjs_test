@@ -1,0 +1,139 @@
+<main class="page">
+  <section class="card" aria-labelledby="zip-validator-title">
+    <h1 id="zip-validator-title">ZIP Validator (zip.js)</h1>
+    <p class="subtitle">
+      Client-side ZIP inspection only. No file data is uploaded.
+    </p>
+
+    <div class="controls">
+      <label for="zipFile">ZIP file</label>
+      <input
+        id="zipFile"
+        type="file"
+        accept=".zip,application/zip"
+        (change)="onFileSelected($event)"
+      />
+
+      <button
+        type="button"
+        (click)="processZip()"
+        [disabled]="!selectedFile() || isProcessing()"
+      >
+        @if (isProcessing()) {
+          Processing...
+        } @else {
+          Process ZIP
+        }
+      </button>
+    </div>
+
+    @if (selectedFile()) {
+      <p class="selected-file">Selected: {{ selectedFile()!.name }}</p>
+    }
+
+    @if (errorMessage()) {
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    @if (report()) {
+      <section class="summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Summary</h2>
+        <ul>
+          <li>Malformed: {{ report()!.malformed ? 'Yes' : 'No' }}</li>
+          <li>Total entries: {{ report()!.totalEntries }}</li>
+          <li>Total files: {{ report()!.totalFiles }}</li>
+          <li>Forbidden files: {{ report()!.forbiddenFiles.length }}</li>
+          <li>Total uncompressed size: {{ report()!.totalUncompressedSize }} bytes</li>
+          <li>Total compressed size: {{ report()!.totalCompressedSize }} bytes</li>
+          <li>
+            Overall compression ratio:
+            {{ report()!.overallCompressionRatio !== null ? report()!.overallCompressionRatio!.toFixed(2) : 'n/a' }}
+          </li>
+          <li>Password-protected likely: {{ report()!.passwordProtectionLikely ? 'Yes' : 'No' }}</li>
+        </ul>
+      </section>
+
+      <section class="result-set" aria-labelledby="warnings-title">
+        <h2 id="warnings-title">Threshold warnings</h2>
+        @if (report()!.thresholdWarnings.length === 0) {
+          <p class="ok">No threshold warnings.</p>
+        } @else {
+          <ul>
+            @for (warning of report()!.thresholdWarnings; track warning) {
+              <li>{{ warning }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="result-set" aria-labelledby="forbidden-title">
+        <h2 id="forbidden-title">Forbidden file hits</h2>
+        @if (report()!.forbiddenFiles.length === 0) {
+          <p class="ok">No forbidden extensions found.</p>
+        } @else {
+          <ul>
+            @for (fileName of report()!.forbiddenFiles; track fileName) {
+              <li>{{ fileName }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="result-set" aria-labelledby="table-title">
+        <h2 id="table-title">Per-file result set</h2>
+        @if (report()!.files.length === 0) {
+          <p>No file entries available.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">
+                ZIP file validation results per entry
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Ext</th>
+                  <th scope="col">Forbidden</th>
+                  <th scope="col">Encrypted</th>
+                  <th scope="col">Compressed (bytes)</th>
+                  <th scope="col">Uncompressed (bytes)</th>
+                  <th scope="col">Ratio</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of report()!.files; track item.name) {
+                  <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.extension || '—' }}</td>
+                    <td>{{ item.forbiddenExtension ? 'Yes' : 'No' }}</td>
+                    <td>{{ item.encrypted ? 'Yes' : 'No' }}</td>
+                    <td>{{ item.compressedSize }}</td>
+                    <td>{{ item.uncompressedSize }}</td>
+                    <td>{{ item.compressionRatio !== null ? item.compressionRatio.toFixed(2) : 'n/a' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="result-set" aria-labelledby="limitations-title">
+        <h2 id="limitations-title">Known limitations</h2>
+        <ul>
+          @for (limitation of report()!.limitations; track limitation) {
+            <li>{{ limitation }}</li>
+          }
+        </ul>
+      </section>
+
+      <section class="output" aria-labelledby="output-title">
+        <h2 id="output-title">Validation Output (JSON)</h2>
+        <pre>{{ reportJson() }}</pre>
+      </section>
+    }
+  </section>
+</main>
+
+
+
